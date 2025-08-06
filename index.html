@@ -1,0 +1,1114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Little Toast POS</title>
+    <!-- Link to your Web App Manifest -->
+    <link rel="manifest" href="/manifest.json">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        .tab-content {
+            display: none;
+        }
+        .tab-content.active {
+            display: block;
+        }
+        .modal {
+            display: none;
+        }
+        .modal.active {
+            display: flex;
+        }
+        .product-card {
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        .product-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+        }
+    </style>
+</head>
+<body class="bg-gray-100 text-gray-800">
+
+    <div class="flex h-screen">
+        <!-- Sidebar -->
+        <aside class="w-64 bg-white shadow-md flex flex-col">
+            <div class="p-6 text-center">
+                <h1 class="text-2xl font-bold text-pink-600">Little Toast POS</h1>
+                <p class="text-sm text-gray-500">Offline First Flower Shop</p>
+            </div>
+            <nav class="flex-1 px-4 py-2 space-y-2">
+                <a href="#" class="tab-link flex items-center px-4 py-2 text-gray-700 bg-gray-200 rounded-md" data-tab="pos">
+                    <i class="fas fa-cash-register mr-3"></i> POS
+                </a>
+                <a href="#" class="tab-link flex items-center px-4 py-2 text-gray-700 rounded-md" data-tab="inventory">
+                    <i class="fas fa-seedling mr-3"></i> Inventory
+                </a>
+                <a href="#" class="tab-link flex items-center px-4 py-2 text-gray-700 rounded-md" data-tab="employees">
+                    <i class="fas fa-users mr-3"></i> Employees
+                </a>
+                 <a href="#" class="tab-link flex items-center px-4 py-2 text-gray-700 rounded-md" data-tab="attendance">
+                    <i class="fas fa-user-clock mr-3"></i> Attendance
+                </a>
+                <a href="#" class="tab-link flex items-center px-4 py-2 text-gray-700 rounded-md" data-tab="sales">
+                    <i class="fas fa-receipt mr-3"></i> Sales
+                </a>
+                <a href="#" class="tab-link flex items-center px-4 py-2 text-gray-700 rounded-md" data-tab="reports">
+                    <i class="fas fa-chart-line mr-3"></i> Reports
+                </a>
+            </nav>
+            <div class="p-4 border-t">
+                <div id="online-status" class="flex items-center justify-center text-sm">
+                    <span class="h-3 w-3 rounded-full bg-red-500 mr-2"></span>
+                    <span>Offline</span>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="flex-1 p-6 overflow-auto">
+            <!-- POS Tab -->
+            <div id="pos" class="tab-content active">
+                <div class="flex justify-between items-center mb-6">
+                    <h2 class="text-3xl font-bold">Point of Sale</h2>
+                    <button id="manual-order-btn" class="bg-purple-600 text-white px-4 py-2 rounded-md hover:bg-purple-700 transition">
+                        <i class="fas fa-plus-circle mr-2"></i>Manual Order
+                    </button>
+                </div>
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    <!-- Product Selection -->
+                    <div class="lg:col-span-2 bg-white p-6 rounded-lg shadow">
+                        <h3 class="text-xl font-semibold mb-4">Products</h3>
+                        <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4" id="product-list">
+                            <!-- Products will be dynamically loaded here -->
+                        </div>
+                    </div>
+                    <!-- Cart -->
+                    <div class="bg-white p-6 rounded-lg shadow">
+                        <h3 class="text-xl font-semibold mb-4">Cart</h3>
+                        <div id="cart-items" class="space-y-2">
+                           <p class="text-gray-500">Cart is empty.</p>
+                        </div>
+                        <div class="border-t mt-4 pt-4">
+                            <div class="flex justify-between font-bold text-lg">
+                                <span>Total:</span>
+                                <span id="cart-total">₱0.00</span>
+                            </div>
+                            <button id="checkout-btn" class="w-full bg-pink-600 text-white py-3 rounded-md mt-4 hover:bg-pink-700 transition disabled:bg-gray-400">Checkout</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Inventory Tab -->
+            <div id="inventory" class="tab-content">
+                <h2 class="text-3xl font-bold mb-6">Inventory Management</h2>
+                <div class="bg-white p-6 rounded-lg shadow">
+                    <div class="flex justify-between items-center mb-4">
+                        <h3 class="text-xl font-semibold">Flower Stock (per Stem)</h3>
+                        <button id="add-flower-btn" class="bg-blue-600 text-white px-4 py-2 rounded-md hover:bg-blue-700 transition">Add New Flower</button>
+                    </div>
+                    <table class="w-full text-left">
+                        <thead>
+                            <tr class="border-b">
+                                <th class="p-2">Flower Name</th>
+                                <th class="p-2">Stems in Stock</th>
+                                <th class="p-2">Price per Stem</th>
+                                <th class="p-2">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="inventory-list"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Employees Tab -->
+            <div id="employees" class="tab-content">
+                <h2 class="text-3xl font-bold mb-6">Employee Management</h2>
+                 <div class="bg-white p-6 rounded-lg shadow">
+                    <div class="flex justify-between items-center mb-4">
+                        <h3 class="text-xl font-semibold">Employee List</h3>
+                        <button id="add-employee-btn" class="bg-green-600 text-white px-4 py-2 rounded-md hover:bg-green-700 transition">Add New Employee</button>
+                    </div>
+                    <table class="w-full text-left">
+                        <thead>
+                            <tr class="border-b">
+                                <th class="p-2">Name</th>
+                                <th class="p-2">Position</th>
+                                <th class="p-2">Type</th>
+                                <th class="p-2">Rate</th>
+                                <th class="p-2">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="employee-list"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Attendance Tab -->
+            <div id="attendance" class="tab-content">
+                <h2 class="text-3xl font-bold mb-6">Employee Attendance</h2>
+                <div class="bg-white p-6 rounded-lg shadow">
+                    <h3 class="text-xl font-semibold mb-4">Log Attendance</h3>
+                    <div class="flex items-center space-x-4">
+                        <select id="attendance-employee-select" class="p-2 border rounded-md w-1/2">
+                            <option>Select Employee</option>
+                        </select>
+                        <button id="time-in-btn" class="bg-green-500 text-white px-4 py-2 rounded-md hover:bg-green-600">Time In</button>
+                        <button id="time-out-btn" class="bg-red-500 text-white px-4 py-2 rounded-md hover:bg-red-600">Time Out</button>
+                    </div>
+                     <h3 class="text-xl font-semibold mt-6 mb-4">Today's Attendance</h3>
+                     <table class="w-full text-left">
+                        <thead>
+                            <tr class="border-b">
+                                <th class="p-2">Employee</th>
+                                <th class="p-2">Time In</th>
+                                <th class="p-2">Time Out</th>
+                                <th class="p-2">Hours Worked</th>
+                            </tr>
+                        </thead>
+                        <tbody id="attendance-log"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Sales Tab -->
+            <div id="sales" class="tab-content">
+                <h2 class="text-3xl font-bold mb-6">Sales History</h2>
+                <div class="bg-white p-6 rounded-lg shadow">
+                    <table class="w-full text-left">
+                        <thead>
+                            <tr class="border-b">
+                                <th class="p-2">Order ID</th>
+                                <th class="p-2">Date</th>
+                                <th class="p-2">Type</th>
+                                <th class="p-2">Items</th>
+                                <th class="p-2 text-right">Total</th>
+                            </tr>
+                        </thead>
+                        <tbody id="sales-list"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Reports Tab -->
+            <div id="reports" class="tab-content">
+                <h2 class="text-3xl font-bold mb-6">Reports</h2>
+                 <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div class="bg-white p-6 rounded-lg shadow">
+                        <h3 class="text-xl font-semibold mb-4">Daily Sales Report</h3>
+                        <div class="mb-4">
+                            <label for="daily-sales-date" class="block mb-1">Select Date:</label>
+                            <input type="date" id="daily-sales-date" class="w-full p-2 border rounded-md">
+                        </div>
+                        <button id="generate-daily-sales-report-btn" class="bg-blue-600 text-white px-4 py-2 rounded-md hover:bg-blue-700 transition w-full">Generate Report</button>
+                        
+                        <div class="mt-6">
+                            <h4 class="font-semibold mb-2">Transactions for <span id="daily-sales-report-date-display"></span>:</h4>
+                            <table class="w-full text-left">
+                                <thead>
+                                    <tr class="border-b">
+                                        <th class="p-2">Order ID</th>
+                                        <th class="p-2">Time</th>
+                                        <th class="p-2">Type</th>
+                                        <th class="p-2 text-right">Total</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="daily-sales-list">
+                                    <tr><td colspan="4" class="p-2 text-center text-gray-500">Select a date and generate report.</td></tr>
+                                </tbody>
+                            </table>
+                            <div class="flex justify-between font-bold text-lg mt-4 border-t pt-4">
+                                <span>Daily Total:</span>
+                                <span id="daily-sales-total">₱0.00</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="bg-white p-6 rounded-lg shadow">
+                        <h3 class="text-xl font-semibold mb-4">Salary Report</h3>
+                        <div class="mb-4">
+                            <label for="salary-start-date" class="block mb-1">Start Date:</label>
+                            <input type="date" id="salary-start-date" class="w-full p-2 border rounded-md">
+                        </div>
+                        <div class="mb-4">
+                            <label for="salary-end-date" class="block mb-1">End Date:</label>
+                            <input type="date" id="salary-end-date" class="w-full p-2 border rounded-md">
+                        </div>
+                        <button id="generate-salary-report-btn" class="bg-blue-600 text-white px-4 py-2 rounded-md hover:bg-blue-700 transition w-full">Generate Report</button>
+                        
+                        <div class="mt-6">
+                            <h4 class="font-semibold mb-2">Results:</h4>
+                            <table class="w-full text-left">
+                                <thead>
+                                    <tr class="border-b">
+                                        <th class="p-2">Employee</th>
+                                        <th class="p-2">Type</th>
+                                        <th class="p-2">Hours/Events</th>
+                                        <th class="p-2 text-right">Gross Pay</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="salary-report-list">
+                                    <tr><td colspan="4" class="p-2 text-center text-gray-500">Select dates and generate report.</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Modals -->
+    <div id="add-flower-modal" class="modal fixed inset-0 bg-black bg-opacity-50 items-center justify-center z-50">
+        <div class="bg-white p-8 rounded-lg shadow-lg w-full max-w-md">
+            <h3 class="text-2xl font-bold mb-6">Add New Flower</h3>
+            <form id="add-flower-form">
+                <div class="mb-4"><label for="flower-name" class="block mb-2">Flower Name</label><input type="text" id="flower-name" class="w-full p-2 border rounded-md" required></div>
+                <div class="mb-4"><label for="flower-stock" class="block mb-2">Stems in Stock</label><input type="number" id="flower-stock" class="w-full p-2 border rounded-md" required min="0"></div>
+                <div class="mb-4"><label for="flower-price" class="block mb-2">Price per Stem</label><input type="number" id="flower-price" step="0.01" class="w-full p-2 border rounded-md" required min="0"></div>
+                <div class="flex justify-end space-x-4 mt-6"><button type="button" class="modal-close-btn px-4 py-2 bg-gray-300 rounded-md">Cancel</button><button type="submit" class="px-4 py-2 bg-blue-600 text-white rounded-md">Save</button></div>
+            </form>
+        </div>
+    </div>
+    
+    <div id="add-employee-modal" class="modal fixed inset-0 bg-black bg-opacity-50 items-center justify-center z-50">
+        <div class="bg-white p-8 rounded-lg shadow-lg w-full max-w-md">
+            <h3 class="text-2xl font-bold mb-6">Add New Employee</h3>
+            <form id="add-employee-form">
+                <div class="mb-4"><label for="employee-name" class="block mb-2">Employee Name</label><input type="text" id="employee-name" class="w-full p-2 border rounded-md" required></div>
+                <div class="mb-4">
+                    <label for="employee-position" class="block mb-2">Position</label>
+                    <input type="text" id="employee-position" class="w-full p-2 border rounded-md" required>
+                </div>
+                <div class="mb-4">
+                    <label for="employee-type" class="block mb-2">Employee Type</label>
+                    <select id="employee-type" class="w-full p-2 border rounded-md" required>
+                        <option value="regular">Regular</option>
+                        <option value="intern">Intern</option>
+                    </select>
+                </div>
+                <div class="mb-4">
+                    <label for="employee-rate" class="block mb-2">Rate (Hourly for Regular, Per Event for Intern)</label>
+                    <input type="number" id="employee-rate" step="0.01" class="w-full p-2 border rounded-md" required min="0">
+                </div>
+                <div class="flex justify-end space-x-4 mt-6"><button type="button" class="modal-close-btn px-4 py-2 bg-gray-300 rounded-md">Cancel</button><button type="submit" class="px-4 py-2 bg-green-600 text-white rounded-md">Save</button></div>
+            </form>
+        </div>
+    </div>
+
+    <div id="checkout-modal" class="modal fixed inset-0 bg-black bg-opacity-50 items-center justify-center z-50">
+        <div class="bg-white p-8 rounded-lg shadow-lg w-full max-w-md">
+            <h3 class="text-2xl font-bold mb-4">Confirm Sale</h3>
+            <p class="mb-6">Total: <span id="checkout-modal-total" class="font-bold"></span></p>
+            <div class="mb-6">
+                <label class="block mb-2 font-semibold">Order Type</label>
+                <div class="flex space-x-4">
+                    <label class="flex items-center"><input type="radio" name="order-type" value="Walk-in" class="mr-2" checked>Walk-in</label>
+                    <label class="flex items-center"><input type="radio" name="order-type" value="Online" class="mr-2">Online</label>
+                </div>
+            </div>
+            <div class="flex justify-end space-x-4"><button type="button" class="modal-close-btn px-4 py-2 bg-gray-300 rounded-md">Cancel</button><button id="confirm-payment-btn" class="px-4 py-2 bg-pink-600 text-white rounded-md">Confirm Payment</button></div>
+        </div>
+    </div>
+
+    <div id="manual-order-modal" class="modal fixed inset-0 bg-black bg-opacity-50 items-center justify-center z-50">
+        <div class="bg-white p-8 rounded-lg shadow-lg w-full max-w-lg">
+            <h3 class="text-2xl font-bold mb-6">Manual Online Order</h3>
+            <form id="manual-order-form">
+                <div class="flex items-end space-x-2 mb-4">
+                    <div class="flex-grow"><label for="manual-flower-select" class="block mb-1 text-sm">Flower</label><select id="manual-flower-select" class="w-full p-2 border rounded-md"></select></div>
+                    <div><label for="manual-quantity-input" class="block mb-1 text-sm">Quantity</label><input type="number" id="manual-quantity-input" class="w-24 p-2 border rounded-md" min="1" value="1"></div>
+                    <button type="button" id="manual-add-item-btn" class="px-4 py-2 bg-blue-500 text-white rounded-md h-10">Add</button>
+                </div>
+            </form>
+            <div id="manual-cart-items" class="space-y-2 mb-4 border-t pt-4"></div>
+            <div class="flex justify-between font-bold text-lg border-t pt-4">
+                <span>Total:</span><span id="manual-cart-total">₱0.00</span>
+            </div>
+            <div class="flex justify-end space-x-4 mt-6"><button type="button" class="modal-close-btn px-4 py-2 bg-gray-300 rounded-md">Cancel</button><button id="save-manual-order-btn" class="px-4 py-2 bg-purple-600 text-white rounded-md">Save Order</button></div>
+        </div>
+    </div>
+
+    <div id="alert-modal" class="modal fixed inset-0 bg-black bg-opacity-50 items-center justify-center z-50">
+        <div class="bg-white p-8 rounded-lg shadow-lg w-full max-w-sm text-center">
+            <p id="alert-message" class="text-lg mb-6"></p>
+            <button id="alert-ok-btn" class="px-6 py-2 bg-pink-600 text-white rounded-md">OK</button>
+        </div>
+    </div>
+
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // Register service worker if supported
+            if ('serviceWorker' in navigator) {
+                navigator.serviceWorker.register('/service-worker.js')
+                    .then(reg => console.log('Service Worker Registered', reg))
+                    .catch(err => console.error('Service Worker Registration Failed:', err));
+            }
+            
+            // --- GLOBAL STATE ---
+            let db;
+            let cart = [];
+            let manualCart = [];
+            const INTERN_EVENT_HOURS = 8; // Hours considered for one intern event
+            const INTERN_EVENT_PAY = 500; // Pay per intern event
+
+            // --- DATABASE SETUP (IndexedDB) ---
+            const dbName = "FlowerShopDB";
+            const request = indexedDB.open(dbName, 3); // Version updated to 3
+
+            request.onerror = (event) => console.error("Database error: ", event.target.errorCode);
+
+            request.onupgradeneeded = (event) => {
+                db = event.target.result;
+                const upgradeTransaction = event.target.transaction;
+                if (!db.objectStoreNames.contains('flowers')) db.createObjectStore("flowers", { keyPath: "id", autoIncrement: true });
+                if (!db.objectStoreNames.contains('employees')) db.createObjectStore("employees", { keyPath: "id", autoIncrement: true });
+                if (!db.objectStoreNames.contains('attendance')) {
+                    const attendanceStore = db.createObjectStore("attendance", { keyPath: "id", autoIncrement: true });
+                    attendanceStore.createIndex("date", "date", { unique: false });
+                }
+                 if (!db.objectStoreNames.contains('sales')) {
+                    const salesStore = db.createObjectStore("sales", { keyPath: "id", autoIncrement: true });
+                    salesStore.createIndex("date", "date", { unique: false });
+                }
+            };
+
+            request.onsuccess = (event) => {
+                db = event.target.result;
+                console.log("Database opened successfully.");
+                renderAll();
+            };
+
+            // --- UI ELEMENT REFERENCES ---
+            const ui = {
+                productList: document.getElementById('product-list'),
+                cartItems: document.getElementById('cart-items'),
+                cartTotal: document.getElementById('cart-total'),
+                checkoutBtn: document.getElementById('checkout-btn'),
+                tabs: document.querySelectorAll('.tab-link'),
+                tabContents: document.querySelectorAll('.tab-content'),
+                addFlowerBtn: document.getElementById('add-flower-btn'),
+                addEmployeeBtn: document.getElementById('add-employee-btn'),
+                manualOrderBtn: document.getElementById('manual-order-btn'),
+                inventoryList: document.getElementById('inventory-list'),
+                employeeList: document.getElementById('employee-list'),
+                attendanceEmployeeSelect: document.getElementById('attendance-employee-select'),
+                timeInBtn: document.getElementById('time-in-btn'),
+                timeOutBtn: document.getElementById('time-out-btn'),
+                attendanceLog: document.getElementById('attendance-log'),
+                salesList: document.getElementById('sales-list'),
+                salaryStartDate: document.getElementById('salary-start-date'),
+                salaryEndDate: document.getElementById('salary-end-date'),
+                generateSalaryReportBtn: document.getElementById('generate-salary-report-btn'),
+                salaryReportList: document.getElementById('salary-report-list'),
+                dailySalesDate: document.getElementById('daily-sales-date'), 
+                generateDailySalesReportBtn: document.getElementById('generate-daily-sales-report-btn'), 
+                dailySalesList: document.getElementById('daily-sales-list'), 
+                dailySalesTotal: document.getElementById('daily-sales-total'), 
+                dailySalesReportDateDisplay: document.getElementById('daily-sales-report-date-display'), 
+                // Modals
+                addFlowerModal: document.getElementById('add-flower-modal'),
+                addEmployeeModal: document.getElementById('add-employee-modal'),
+                checkoutModal: document.getElementById('checkout-modal'),
+                manualOrderModal: document.getElementById('manual-order-modal'),
+                alertModal: document.getElementById('alert-modal'),
+                // Modal specific
+                modalCloseBtns: document.querySelectorAll('.modal-close-btn'),
+                addFlowerForm: document.getElementById('add-flower-form'),
+                addEmployeeForm: document.getElementById('add-employee-form'),
+                employeeTypeSelect: document.getElementById('employee-type'), 
+                checkoutModalTotal: document.getElementById('checkout-modal-total'),
+                confirmPaymentBtn: document.getElementById('confirm-payment-btn'),
+                manualFlowerSelect: document.getElementById('manual-flower-select'),
+                manualQuantityInput: document.getElementById('manual-quantity-input'),
+                manualAddItemBtn: document.getElementById('manual-add-item-btn'),
+                manualCartItems: document.getElementById('manual-cart-items'),
+                manualCartTotal: document.getElementById('manual-cart-total'),
+                saveManualOrderBtn: document.getElementById('save-manual-order-btn'),
+                alertMessage: document.getElementById('alert-message'),
+                alertOkBtn: document.getElementById('alert-ok-btn'),
+            };
+            
+
+            // --- RENDER FUNCTIONS ---
+            function renderAll() {
+                renderPOSProducts();
+                renderInventory();
+                renderEmployees();
+                renderAttendance();
+                renderSales();
+                renderCart();
+            }
+
+            function renderPOSProducts() {
+                const transaction = db.transaction(["flowers"], "readonly");
+                const objectStore = transaction.objectStore("flowers");
+                const request = objectStore.getAll();
+                
+                ui.productList.innerHTML = "";
+                request.onsuccess = (event) => {
+                    const flowers = event.target.result;
+                    if (flowers.length === 0) {
+                        ui.productList.innerHTML = `<p class="text-gray-500 col-span-full">No products found. Add some in the inventory tab.</p>`;
+                    } else {
+                        flowers.forEach(flower => {
+                            const disabled = flower.stock <= 0 ? 'opacity-50 cursor-not-allowed' : '';
+                            const stockInfo = flower.stock <= 0 ? 'Out of Stock' : `${flower.stock} in stock`;
+                            const card = `
+                                <div class="product-card bg-white p-4 rounded-lg shadow-sm border ${disabled}" data-id="${flower.id}">
+                                    <h4 class="font-semibold truncate">${flower.name}</h4>
+                                    <p class="text-sm text-gray-600">₱${parseFloat(flower.price).toFixed(2)}</p>
+                                    <p class="text-xs text-gray-400">${stockInfo}</p>
+                                </div>`;
+                            ui.productList.innerHTML += card;
+                        });
+                    }
+                };
+            }
+            
+            function renderCart() {
+                ui.cartItems.innerHTML = "";
+                let total = 0;
+
+                if (cart.length === 0) {
+                    ui.cartItems.innerHTML = `<p class="text-gray-500">Cart is empty.</p>`;
+                    ui.checkoutBtn.disabled = true;
+                } else {
+                    cart.forEach(item => {
+                        const itemTotal = item.price * item.quantity;
+                        total += itemTotal;
+                        const row = `
+                            <div class="flex justify-between items-center text-sm">
+                                <div><p class="font-semibold">${item.name}</p><p class="text-gray-500">₱${parseFloat(item.price).toFixed(2)}</p></div>
+                                <div class="flex items-center">
+                                    <button class="px-2 py-1 bg-gray-200 rounded-l cart-quantity-btn" data-id="${item.id}" data-change="-1">-</button>
+                                    <span class="px-3 py-1 bg-gray-100">${item.quantity}</span>
+                                    <button class="px-2 py-1 bg-gray-200 rounded-r cart-quantity-btn" data-id="${item.id}" data-change="1">+</button>
+                                    <button class="ml-3 text-red-500 cart-remove-btn" data-id="${item.id}"><i class="fas fa-times-circle"></i></button>
+                                </div>
+                                <p class="font-semibold">₱${itemTotal.toFixed(2)}</p>
+                            </div>`;
+                        ui.cartItems.innerHTML += row;
+                    });
+                    ui.checkoutBtn.disabled = false;
+                }
+                ui.cartTotal.textContent = `₱${total.toFixed(2)}`;
+            }
+
+            function renderInventory() {
+                const transaction = db.transaction(["flowers"], "readonly");
+                const request = transaction.objectStore("flowers").getAll();
+                ui.inventoryList.innerHTML = "";
+                request.onsuccess = (event) => {
+                    const flowers = event.target.result;
+                    if (flowers.length === 0) {
+                        ui.inventoryList.innerHTML = `<tr><td colspan="4" class="p-2 text-center text-gray-500">No flowers in inventory.</td></tr>`;
+                    } else {
+                        flowers.forEach(flower => {
+                            const row = `
+                                <tr class="border-b hover:bg-gray-50">
+                                    <td class="p-2">${flower.name}</td><td class="p-2">${flower.stock}</td><td class="p-2">₱${parseFloat(flower.price).toFixed(2)}</td>
+                                    <td class="p-2"><button class="text-red-500 hover:text-red-700 delete-flower-btn" data-id="${flower.id}"><i class="fas fa-trash"></i></button></td>
+                                </tr>`;
+                            ui.inventoryList.innerHTML += row;
+                        });
+                    }
+                };
+            }
+
+            function renderEmployees() {
+                const transaction = db.transaction(["employees"], "readonly");
+                const request = transaction.objectStore("employees").getAll();
+                ui.employeeList.innerHTML = "";
+                ui.attendanceEmployeeSelect.innerHTML = '<option value="">Select Employee</option>';
+                request.onsuccess = (event) => {
+                    const employees = event.target.result;
+                     if (employees.length === 0) {
+                        ui.employeeList.innerHTML = `<tr><td colspan="5" class="p-2 text-center text-gray-500">No employees added.</td></tr>`;
+                    } else {
+                        employees.forEach(employee => {
+                            const rateDisplay = employee.type === 'regular' ? `₱${parseFloat(employee.rate).toFixed(2)}/hr` : `₱${parseFloat(employee.rate).toFixed(2)}/event`;
+                            const row = `
+                                <tr class="border-b hover:bg-gray-50">
+                                    <td class="p-2">${employee.name}</td>
+                                    <td class="p-2">${employee.position}</td>
+                                    <td class="p-2">${employee.type.charAt(0).toUpperCase() + employee.type.slice(1)}</td>
+                                    <td class="p-2">${rateDisplay}</td>
+                                    <td class="p-2"><button class="text-red-500 hover:text-red-700 delete-employee-btn" data-id="${employee.id}"><i class="fas fa-trash"></i></button></td>
+                                </tr>`;
+                            ui.employeeList.innerHTML += row;
+                            ui.attendanceEmployeeSelect.innerHTML += `<option value="${employee.id}">${employee.name}</option>`;
+                        });
+                    }
+                };
+            }
+            
+            function renderAttendance() {
+                const transaction = db.transaction(["attendance", "employees"], "readonly");
+                const attendanceStore = transaction.objectStore("attendance");
+                const employeeStore = transaction.objectStore("employees");
+                const today = new Date().toISOString().split('T')[0];
+                const request = attendanceStore.index("date").getAll(today);
+                ui.attendanceLog.innerHTML = "";
+                request.onsuccess = (event) => {
+                    const records = event.target.result;
+                    if (records.length === 0) {
+                        ui.attendanceLog.innerHTML = `<tr><td colspan="4" class="p-2 text-center text-gray-500">No attendance logged today.</td></tr>`;
+                        return;
+                    }
+                    records.forEach(record => {
+                        employeeStore.get(record.employeeId).onsuccess = (e) => {
+                            const employee = e.target.result;
+                            const timeIn = new Date(record.timeIn).toLocaleTimeString();
+                            const timeOut = record.timeOut ? new Date(record.timeOut).toLocaleTimeString() : '-';
+                            let hoursWorked = '-';
+                            if (record.timeOut) hoursWorked = ((new Date(record.timeOut) - new Date(record.timeIn)) / 36e5).toFixed(2);
+                            const row = `
+                                <tr class="border-b hover:bg-gray-50">
+                                    <td class="p-2">${employee ? employee.name : 'Unknown'}</td><td class="p-2">${timeIn}</td><td class="p-2">${timeOut}</td><td class="p-2">${hoursWorked}</td>
+                                </tr>`;
+                            ui.attendanceLog.innerHTML += row;
+                        };
+                    });
+                };
+            }
+
+            function renderSales() {
+                const transaction = db.transaction(["sales"], "readonly");
+                const request = transaction.objectStore("sales").getAll();
+                ui.salesList.innerHTML = "";
+                request.onsuccess = (event) => {
+                    const sales = event.target.result.reverse(); // Show newest first
+                    if (sales.length === 0) {
+                        ui.salesList.innerHTML = `<tr><td colspan="5" class="p-2 text-center text-gray-500">No sales recorded yet.</td></tr>`;
+                    } else {
+                        sales.forEach(sale => {
+                            const itemsHtml = sale.items.map(item => `<div>${item.quantity}x ${item.name}</div>`).join('');
+                            const row = `
+                                <tr class="border-b hover:bg-gray-50">
+                                    <td class="p-2 font-mono text-xs">${sale.id}</td>
+                                    <td class="p-2">${new Date(sale.date).toLocaleString()}</td>
+                                    <td class="p-2"><span class="px-2 py-1 text-xs rounded-full ${sale.type === 'Online' ? 'bg-purple-200 text-purple-800' : 'bg-green-200 text-green-800'}">${sale.type}</span></td>
+                                    <td class="p-2 text-sm">${itemsHtml}</td>
+                                    <td class="p-2 text-right font-semibold">₱${sale.total.toFixed(2)}</td>
+                                </tr>`;
+                            ui.salesList.innerHTML += row;
+                        });
+                    }
+                };
+            }
+
+            // --- EVENT LISTENERS ---
+            
+            // POS and Cart interactions
+            ui.productList.addEventListener('click', (e) => {
+                const card = e.target.closest('.product-card');
+                if (card && !card.classList.contains('opacity-50')) addToCart(parseInt(card.dataset.id));
+            });
+
+            ui.cartItems.addEventListener('click', (e) => {
+                const target = e.target.closest('button');
+                if (!target) return;
+                const id = parseInt(target.dataset.id);
+                if (target.classList.contains('cart-quantity-btn')) updateCartQuantity(id, parseInt(target.dataset.change));
+                else if (target.classList.contains('cart-remove-btn')) removeFromCart(id);
+            });
+
+            ui.checkoutBtn.addEventListener('click', () => {
+                if (cart.length === 0) return;
+                ui.checkoutModalTotal.textContent = ui.cartTotal.textContent;
+                ui.checkoutModal.classList.add('active');
+            });
+
+            ui.confirmPaymentBtn.addEventListener('click', () => {
+                const orderType = document.querySelector('input[name="order-type"]:checked').value;
+                processSale(cart, orderType);
+                ui.checkoutModal.classList.remove('active');
+            });
+
+            // Tab navigation
+            ui.tabs.forEach(tab => {
+                tab.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    ui.tabs.forEach(item => item.classList.remove('bg-gray-200'));
+                    tab.classList.add('bg-gray-200');
+                    const target = tab.getAttribute('data-tab');
+                    ui.tabContents.forEach(content => content.classList.toggle('active', content.id === target));
+                });
+            });
+
+            // Modal controls
+            ui.addFlowerBtn.addEventListener('click', () => ui.addFlowerModal.classList.add('active'));
+            ui.addEmployeeBtn.addEventListener('click', () => ui.addEmployeeModal.classList.add('active'));
+            ui.manualOrderBtn.addEventListener('click', () => {
+                manualCart = [];
+                renderManualCart();
+                populateManualFlowerSelect();
+                ui.manualOrderModal.classList.add('active');
+            });
+            ui.modalCloseBtns.forEach(btn => btn.addEventListener('click', () => {
+                ui.addFlowerModal.classList.remove('active');
+                ui.addEmployeeModal.classList.remove('active');
+                ui.checkoutModal.classList.remove('active');
+                ui.manualOrderModal.classList.remove('active');
+            }));
+            ui.alertOkBtn.addEventListener('click', () => ui.alertModal.classList.remove('active'));
+
+            // Form submissions
+            ui.addFlowerForm.addEventListener('submit', (e) => {
+                e.preventDefault();
+                const newFlower = { name: document.getElementById('flower-name').value, stock: parseInt(document.getElementById('flower-stock').value), price: parseFloat(document.getElementById('flower-price').value) };
+                const transaction = db.transaction(["flowers"], "readwrite");
+                transaction.objectStore("flowers").add(newFlower);
+                transaction.oncomplete = () => {
+                    ui.addFlowerForm.reset();
+                    ui.addFlowerModal.classList.remove('active');
+                    renderAll();
+                };
+            });
+
+            ui.addEmployeeForm.addEventListener('submit', (e) => {
+                e.preventDefault();
+                const newEmployee = {
+                    name: document.getElementById('employee-name').value,
+                    position: document.getElementById('employee-position').value,
+                    type: ui.employeeTypeSelect.value, 
+                    rate: parseFloat(document.getElementById('employee-rate').value)
+                };
+                const transaction = db.transaction(["employees"], "readwrite");
+                transaction.objectStore("employees").add(newEmployee);
+                transaction.oncomplete = () => {
+                    ui.addEmployeeForm.reset();
+                    ui.addEmployeeModal.classList.remove('active');
+                    renderAll();
+                };
+            });
+            
+            // Delete buttons
+            ui.inventoryList.addEventListener('click', (e) => {
+                if (e.target.closest('.delete-flower-btn')) {
+                    const id = parseInt(e.target.closest('.delete-flower-btn').dataset.id);
+                    const transaction = db.transaction(["flowers"], "readwrite");
+                    transaction.objectStore("flowers").delete(id);
+                    transaction.oncomplete = () => renderAll();
+                }
+            });
+
+            ui.employeeList.addEventListener('click', (e) => {
+                if (e.target.closest('.delete-employee-btn')) {
+                    const id = parseInt(e.target.closest('.delete-employee-btn').dataset.id);
+                    const transaction = db.transaction(["employees"], "readwrite");
+                    transaction.objectStore("employees").delete(id);
+                    transaction.oncomplete = () => renderAll();
+                }
+            });
+
+            // Attendance buttons
+            ui.timeInBtn.addEventListener('click', () => logAttendance('in'));
+            ui.timeOutBtn.addEventListener('click', () => logAttendance('out'));
+
+            // Manual Order listeners
+            ui.manualAddItemBtn.addEventListener('click', addManualItem);
+            ui.saveManualOrderBtn.addEventListener('click', () => {
+                if (manualCart.length > 0) {
+                    processSale(manualCart, 'Online');
+                    ui.manualOrderModal.classList.remove('active');
+                } else {
+                    showCustomAlert("Cannot save an empty order.");
+                }
+            });
+
+            // Report Listeners
+            ui.generateSalaryReportBtn.addEventListener('click', generateSalaryReport);
+            ui.generateDailySalesReportBtn.addEventListener('click', generateDailySalesReport); 
+
+            // Online Status
+            window.addEventListener('online', updateOnlineStatus);
+            window.addEventListener('offline', updateOnlineStatus);
+            updateOnlineStatus();
+
+            // --- HELPER & LOGIC FUNCTIONS ---
+            function processSale(items, type) {
+                const transaction = db.transaction(["flowers", "sales"], "readwrite");
+                const flowerStore = transaction.objectStore("flowers");
+                const salesStore = transaction.objectStore("sales");
+                
+                items.forEach(item => {
+                    const request = flowerStore.get(item.id);
+                    request.onsuccess = () => {
+                        const flower = request.result;
+                        if (flower) {
+                            flower.stock -= item.quantity;
+                            flowerStore.put(flower);
+                        }
+                    };
+                });
+
+                const saleRecord = {
+                    items: items,
+                    total: items.reduce((sum, item) => sum + item.price * item.quantity, 0),
+                    date: new Date().toISOString(),
+                    type: type
+                };
+                salesStore.add(saleRecord);
+
+                transaction.oncomplete = () => {
+                    if (items === cart) { // Only clear main cart if it was the one processed
+                        cart = [];
+                    }
+                    renderAll();
+                    showCustomAlert('Sale completed successfully!');
+                };
+                transaction.onerror = (e) => {
+                    console.error("Sale Error: ", e.target.error);
+                    showCustomAlert('Error during checkout.');
+                }
+            }
+
+            function addToCart(id) {
+                const transaction = db.transaction(["flowers"], "readonly");
+                const request = transaction.objectStore("flowers").get(id);
+                request.onsuccess = () => {
+                    const flower = request.result;
+                    const cartItem = cart.find(item => item.id === id);
+                    if (cartItem) {
+                        if (cartItem.quantity < flower.stock) cartItem.quantity++;
+                        else showCustomAlert('Not enough stock.');
+                    } else {
+                        cart.push({ id: flower.id, name: flower.name, price: flower.price, quantity: 1 });
+                    }
+                    renderCart();
+                };
+            }
+
+            function updateCartQuantity(id, change) {
+                const cartItem = cart.find(item => item.id === id);
+                if (!cartItem) return;
+                const newQuantity = cartItem.quantity + change;
+
+                if (newQuantity <= 0) {
+                    removeFromCart(id);
+                } else {
+                    const transaction = db.transaction(["flowers"], "readonly");
+                    transaction.objectStore("flowers").get(id).onsuccess = (e) => {
+                        if (newQuantity <= e.target.result.stock) {
+                            cartItem.quantity = newQuantity;
+                        } else {
+                            showCustomAlert('Not enough stock.');
+                        }
+                        renderCart();
+                    };
+                }
+            }
+
+            function removeFromCart(id) {
+                cart = cart.filter(item => item.id !== id);
+                renderCart();
+            }
+
+            function logAttendance(direction) {
+                const employeeId = parseInt(ui.attendanceEmployeeSelect.value);
+                if (!employeeId) {
+                    showCustomAlert('Please select an employee.');
+                    return;
+                }
+                const transaction = db.transaction(["attendance"], "readwrite");
+                const store = transaction.objectStore("attendance");
+                if (direction === 'in') {
+                    // Check if there's an existing open time-in for today for this employee
+                    const today = new Date().toISOString().split('T')[0];
+                    const requestCursor = store.index("date").openCursor(IDBKeyRange.only(today));
+                    let hasOpenRecord = false;
+                    requestCursor.onsuccess = (event) => {
+                        const cursor = event.target.result;
+                        if (cursor) {
+                            if (cursor.value.employeeId === employeeId && !cursor.value.timeOut) {
+                                hasOpenRecord = true;
+                                showCustomAlert('Employee already timed in without timing out.');
+                                return;
+                            }
+                            cursor.continue();
+                        } else {
+                            if (!hasOpenRecord) {
+                                store.add({ employeeId, timeIn: new Date().toISOString(), timeOut: null, date: today });
+                            }
+                        }
+                    };
+                } else { // direction === 'out'
+                    const requestCursor = store.openCursor(null, 'prev'); // Find the most recent record
+                    let found = false;
+                    requestCursor.onsuccess = (event) => {
+                        const cursor = event.target.result;
+                        if (cursor) {
+                            // Find the latest open time-in record for this employee
+                            if (cursor.value.employeeId === employeeId && !cursor.value.timeOut) {
+                                found = true;
+                                const updateData = cursor.value;
+                                updateData.timeOut = new Date().toISOString();
+                                cursor.update(updateData);
+                            } else {
+                                cursor.continue();
+                            }
+                        } else if (!found) {
+                            showCustomAlert('No open time-in record found for this employee.');
+                        }
+                    };
+                }
+                transaction.oncomplete = () => renderAttendance();
+                transaction.onerror = (event) => {
+                    console.error("Attendance transaction error:", event.target.error);
+                    showCustomAlert("Error logging attendance.");
+                };
+            }
+
+
+            function populateManualFlowerSelect() {
+                const transaction = db.transaction(["flowers"], "readonly");
+                const request = transaction.objectStore("flowers").getAll();
+                ui.manualFlowerSelect.innerHTML = "";
+                request.onsuccess = e => {
+                    e.target.result.forEach(flower => {
+                        if (flower.stock > 0) {
+                            ui.manualFlowerSelect.innerHTML += `<option value="${flower.id}">${flower.name} (Stock: ${flower.stock})</option>`;
+                        }
+                    });
+                };
+            }
+
+            function addManualItem() {
+                const flowerId = parseInt(ui.manualFlowerSelect.value);
+                const quantity = parseInt(ui.manualQuantityInput.value);
+                if (isNaN(flowerId) || !quantity || quantity < 1) { 
+                    showCustomAlert("Invalid flower or quantity.");
+                    return;
+                }
+                
+                const transaction = db.transaction(["flowers"], "readonly");
+                transaction.objectStore("flowers").get(flowerId).onsuccess = e => {
+                    const flower = e.target.result;
+                    if (!flower) { 
+                        showCustomAlert("Selected flower not found in inventory.");
+                        return;
+                    }
+                    const existingItem = manualCart.find(item => item.id === flowerId);
+                    const totalQuantity = (existingItem ? existingItem.quantity : 0) + quantity;
+
+                    if (totalQuantity > flower.stock) {
+                        showCustomAlert(`Not enough stock for ${flower.name}. Only ${flower.stock} available.`);
+                        return;
+                    }
+
+                    if (existingItem) {
+                        existingItem.quantity += quantity;
+                    } else {
+                        manualCart.push({ id: flower.id, name: flower.name, price: flower.price, quantity: quantity });
+                    }
+                    renderManualCart();
+                };
+            }
+
+            function renderManualCart() {
+                ui.manualCartItems.innerHTML = "";
+                let total = 0;
+                manualCart.forEach(item => {
+                    total += item.price * item.quantity;
+                    ui.manualCartItems.innerHTML += `<div class="flex justify-between items-center text-sm p-2 bg-gray-50 rounded"><span>${item.quantity}x ${item.name}</span><span>₱${(item.price * item.quantity).toFixed(2)}</span></div>`;
+                });
+                ui.manualCartTotal.textContent = `₱${total.toFixed(2)}`;
+            }
+
+            async function generateSalaryReport() {
+                const startDate = ui.salaryStartDate.value;
+                const endDate = ui.salaryEndDate.value;
+
+                if (!startDate || !endDate) {
+                    showCustomAlert("Please select both start and end dates for the salary report.");
+                    return;
+                }
+
+                const startTimestamp = new Date(startDate).getTime();
+                const endTimestamp = new Date(endDate).setHours(23, 59, 59, 999); 
+
+                if (startTimestamp > endTimestamp) {
+                    showCustomAlert("Start date cannot be after end date.");
+                    return;
+                }
+
+                ui.salaryReportList.innerHTML = `<tr><td colspan="4" class="p-2 text-center text-gray-500">Generating report...</td></tr>`;
+
+                const employeesMap = new Map();
+                const attendanceRecords = [];
+
+                // Fetch all employees
+                const employeesRequest = db.transaction("employees", "readonly").objectStore("employees").getAll();
+                await new Promise(resolve => {
+                    employeesRequest.onsuccess = (event) => {
+                        event.target.result.forEach(emp => employeesMap.set(emp.id, emp));
+                        resolve();
+                    };
+                    employeesRequest.onerror = (event) => {
+                        console.error("Error fetching employees:", event.target.error);
+                        showCustomAlert("Error fetching employee data.");
+                        resolve();
+                    };
+                });
+
+                // Fetch attendance records within the date range
+                const attendanceRequest = db.transaction("attendance", "readonly").objectStore("attendance").getAll();
+                await new Promise(resolve => {
+                    attendanceRequest.onsuccess = (event) => {
+                        event.target.result.forEach(record => {
+                            const recordDate = new Date(record.date).getTime();
+                            if (recordDate >= startTimestamp && recordDate <= endTimestamp && record.timeOut) {
+                                attendanceRecords.push(record);
+                            }
+                        });
+                        resolve();
+                    };
+                    attendanceRequest.onerror = (event) => {
+                        console.error("Error fetching attendance:", event.target.error);
+                        showCustomAlert("Error fetching attendance data.");
+                        resolve();
+                    };
+                });
+
+                const employeePaySummary = new Map(); 
+
+                attendanceRecords.forEach(record => {
+                    const employee = employeesMap.get(record.employeeId);
+                    if (!employee) return; 
+
+                    const timeIn = new Date(record.timeIn).getTime();
+                    const timeOut = new Date(record.timeOut).getTime();
+                    const hoursWorked = (timeOut - timeIn) / 36e5; 
+
+                    if (!employeePaySummary.has(employee.id)) {
+                        employeePaySummary.set(employee.id, {
+                            totalHours: 0,
+                            totalEvents: 0,
+                            grossPay: 0,
+                            name: employee.name,
+                            type: employee.type,
+                            rate: employee.rate
+                        });
+                    }
+
+                    const summary = employeePaySummary.get(employee.id);
+                    summary.totalHours += hoursWorked;
+
+                    if (employee.type === 'intern') {
+                        summary.totalEvents += Math.ceil(hoursWorked / INTERN_EVENT_HOURS);
+                        summary.grossPay += Math.ceil(hoursWorked / INTERN_EVENT_HOURS) * INTERN_EVENT_PAY;
+                    } else { 
+                        summary.grossPay += hoursWorked * employee.rate;
+                    }
+                });
+
+                ui.salaryReportList.innerHTML = '';
+                if (employeePaySummary.size === 0) {
+                    ui.salaryReportList.innerHTML = `<tr><td colspan="4" class="p-2 text-center text-gray-500">No attendance records found for the selected period.</td></tr>`;
+                    return;
+                }
+
+                employeePaySummary.forEach(summary => {
+                    const hoursOrEvents = summary.type === 'regular' ? `${summary.totalHours.toFixed(2)} hrs` : `${summary.totalEvents} events`;
+                    const row = `
+                        <tr class="border-b hover:bg-gray-50">
+                            <td class="p-2">${summary.name}</td>
+                            <td class="p-2">${summary.type.charAt(0).toUpperCase() + summary.type.slice(1)}</td>
+                            <td class="p-2">${hoursOrEvents}</td>
+                            <td class="p-2 text-right font-semibold">₱${summary.grossPay.toFixed(2)}</td>
+                        </tr>
+                    `;
+                    ui.salaryReportList.innerHTML += row;
+                });
+            }
+
+            async function generateDailySalesReport() {
+                const selectedDate = ui.dailySalesDate.value;
+
+                if (!selectedDate) {
+                    showCustomAlert("Please select a date for the daily sales report.");
+                    return;
+                }
+
+                ui.dailySalesReportDateDisplay.textContent = new Date(selectedDate).toDateString();
+                ui.dailySalesList.innerHTML = `<tr><td colspan="4" class="p-2 text-center text-gray-500">Generating report...</td></tr>`;
+                ui.dailySalesTotal.textContent = `₱0.00`;
+
+                const salesForDay = [];
+                let dailyTotal = 0;
+
+                const transaction = db.transaction("sales", "readonly");
+                const salesStore = transaction.objectStore("sales");
+                const dateIndex = salesStore.index("date");
+
+                // Use a range for the entire selected day
+                const startOfDay = new Date(selectedDate).toISOString();
+                const endOfDay = new Date(new Date(selectedDate).setHours(23, 59, 59, 999)).toISOString();
+                const range = IDBKeyRange.bound(startOfDay, endOfDay);
+
+                const request = dateIndex.openCursor(range);
+
+                request.onsuccess = (event) => {
+                    const cursor = event.target.result;
+                    if (cursor) {
+                        salesForDay.push(cursor.value);
+                        dailyTotal += cursor.value.total;
+                        cursor.continue();
+                    } else {
+                        // All records for the day fetched
+                        ui.dailySalesList.innerHTML = '';
+                        if (salesForDay.length === 0) {
+                            ui.dailySalesList.innerHTML = `<tr><td colspan="4" class="p-2 text-center text-gray-500">No sales recorded for this date.</td></tr>`;
+                        } else {
+                            salesForDay.forEach(sale => {
+                                const saleTime = new Date(sale.date).toLocaleTimeString();
+                                const row = `
+                                    <tr class="border-b hover:bg-gray-50">
+                                        <td class="p-2 font-mono text-xs">${sale.id}</td>
+                                        <td class="p-2">${saleTime}</td>
+                                        <td class="p-2"><span class="px-2 py-1 text-xs rounded-full ${sale.type === 'Online' ? 'bg-purple-200 text-purple-800' : 'bg-green-200 text-green-800'}">${sale.type}</span></td>
+                                        <td class="p-2 text-right font-semibold">₱${sale.total.toFixed(2)}</td>
+                                    </tr>
+                                `;
+                                ui.dailySalesList.innerHTML += row;
+                            });
+                        }
+                        ui.dailySalesTotal.textContent = `₱${dailyTotal.toFixed(2)}`;
+                    }
+                };
+
+                request.onerror = (event) => {
+                    console.error("Error fetching daily sales:", event.target.error);
+                    showCustomAlert("Error generating daily sales report.");
+                    ui.dailySalesList.innerHTML = `<tr><td colspan="4" class="p-2 text-center text-gray-500">Error loading report.</td></tr>`;
+                };
+            }
+
+
+            function showCustomAlert(message) {
+                ui.alertMessage.textContent = message;
+                ui.alertModal.classList.add('active');
+            }
+
+            function updateOnlineStatus() {
+                const statusDiv = document.getElementById('online-status');
+                if (navigator.onLine) {
+                    statusDiv.innerHTML = '<span class="h-3 w-3 rounded-full bg-green-500 mr-2"></span><span>Online</span>';
+                } else {
+                    statusDiv.innerHTML = '<span class="h-3 w-3 rounded-full bg-red-500 mr-2"></span><span>Offline</span>';
+                }
+            }
+        });
+    </script>
+</body>
+</html>
